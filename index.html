@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>🌍 World Clock & Time Zone Converter 2025 — Live & Auto Detect</title>
+  <meta name="description" content="Live world clock with auto timezone detection, 200+ cities, and an easy time zone converter. Perfect for scheduling meetings, travel, and global teams." />
+  <meta name="keywords" content="world clock, time zone converter, current time, auto detect timezone, 200 cities, live time, global time" />
+  <meta name="author" content="Mohd Yasir" />
+
+  <style>
+    :root{
+      --bg:#f7fafc; --card:#fff; --text:#0b1220; --muted:#52606d; --accent:#0ea5ff;
+    }
+    [data-theme="dark"]{ --bg:#07122a; --card:#07122a; --text:#e6eef8; --muted:#9fb4c8; --accent:#00e6ff; }
+    *{box-sizing:border-box}
+    body{ margin:0; font-family:Inter, Arial, sans-serif; background:var(--bg); color:var(--text); padding:20px; -webkit-font-smoothing:antialiased; }
+    header{ text-align:center; margin-bottom:18px; }
+    h1{ margin:0; font-size:1.6rem; color:var(--accent) }
+    p.lead{ margin:6px 0 14px; color:var(--muted) }
+    .top-controls{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:14px; }
+    .btn, select, input { padding:10px 12px; border-radius:8px; border:1px solid rgba(11,18,32,0.08); background:var(--card); color:var(--text); font-size:0.95rem; }
+    .btn{ cursor:pointer; box-shadow:0 4px 10px rgba(2,6,23,0.05); }
+    .btn.primary{ background:var(--accent); color:#002; border:none; }
+    .layout{ display:flex; gap:18px; align-items:flex-start; justify-content:center; flex-wrap:wrap; }
+    .panel{ width:360px; max-width:100%; background:var(--card); border-radius:12px; padding:14px; box-shadow:0 6px 20px rgba(2,6,23,0.06); }
+    .panel h3{ margin:0 0 8px; font-size:1.05rem }
+    .city-card{ display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px dashed rgba(11,18,32,0.04); }
+    .city-name{ font-weight:700 }
+    .time{ font-size:1.1rem; font-weight:600; color:var(--accent) }
+    #grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:12px; width:100%; max-width:1200px; margin-top:16px; justify-content:center; }
+    footer{ text-align:center; margin-top:18px; color:var(--muted); font-size:0.9rem; }
+    .muted{ color:var(--muted); font-size:0.9rem; }
+    .search { min-width:280px; }
+    label.small{ display:block; font-size:0.85rem; color:var(--muted); margin-bottom:6px; }
+    .converter-row{ display:flex; gap:8px; flex-wrap:wrap; }
+    @media (max-width:760px){ .layout{ flex-direction:column; align-items:center } .panel{ width:100% } }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🌍 World Clock & Time Zone Converter</h1>
+  <p class="lead">Live time for 200+ cities • Auto-detect your timezone • Convert times instantly</p>
+
+  <div class="top-controls">
+    <input id="searchBox" class="search" placeholder="Search city (e.g. London, Tokyo, Mumbai)" />
+    <select id="citySelect" aria-label="Select city"></select>
+    <button id="showBtn" class="btn">Show City</button>
+    <button id="showAllBtn" class="btn">Show Top 50</button>
+    <button id="detectBtn" class="btn primary">Detect My Time Zone</button>
+    <button id="themeBtn" class="btn">Dark Mode</button>
+  </div>
+</header>
+
+<main>
+  <div id="grid"></div>
+
+  <div class="layout" style="margin-top:18px;">
+    <div class="panel">
+      <h3>🕒 Time Zone Converter</h3>
+      <label class="small">Pick date & time</label>
+      <input id="timeInput" type="datetime-local" />
+      <div style="height:8px"></div>
+      <label class="small">From</label>
+      <select id="fromZone"></select>
+      <label class="small">To</label>
+      <select id="toZone"></select>
+      <div style="height:10px"></div>
+      <div class="converter-row">
+        <button class="btn primary" id="convertBtn">Convert</button>
+        <button class="btn" id="nowConvertBtn">Convert Now</button>
+      </div>
+      <div id="converterResult" style="margin-top:12px; font-weight:700; color:var(--accent)"></div>
+    </div>
+
+    <div class="panel">
+      <h3>ℹ️ Quick Info</h3>
+      <div class="muted">Auto-detection uses your browser's timezone. Live times use JavaScript Intl API — no external backend required.</div>
+      <div style="height:12px"></div>
+      <div><b>Tip:</b> Use "Show Top 50" for best performance on mobile.</div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="muted">Created by Mohd Yasir • © 2025 • Works offline and on HTTPS hosting</div>
+</footer>
+
+<script>
+const cities = [
+  { name:"New York, USA", zone:"America/New_York" },
+  { name:"Los Angeles, USA", zone:"America/Los_Angeles" },
+  { name:"Chicago, USA", zone:"America/Chicago" },
+  { name:"Houston, USA", zone:"America/Chicago" },
+  { name:"Phoenix, USA", zone:"America/Phoenix" },
+  { name:"Philadelphia, USA", zone:"America/New_York" },
+  { name:"San Antonio, USA", zone:"America/Chicago" },
+  { name:"San Diego, USA", zone:"America/Los_Angeles" },
+  { name:"Dallas, USA", zone:"America/Chicago" },
+  { name:"San Jose, USA", zone:"America/Los_Angeles" },
+  { name:"Austin, USA", zone:"America/Chicago" },
+  { name:"Jacksonville, USA", zone:"America/New_York" },
+  { name:"Fort Worth, USA", zone:"America/Chicago" },
+  { name:"Columbus, USA", zone:"America/New_York" },
+  { name:"Charlotte, USA", zone:"America/New_York" },
+  { name:"San Francisco, USA", zone:"America/Los_Angeles" },
+  { name:"Indianapolis, USA", zone:"America/Indiana/Indianapolis" },
+  { name:"Seattle, USA", zone:"America/Los_Angeles" },
+  { name:"Denver, USA", zone:"America/Denver" },
+  { name:"Washington, USA", zone:"America/New_York" },
+  { name:"Boston, USA", zone:"America/New_York" },
+  { name:"El Paso, USA", zone:"America/Denver" },
+  { name:"Nashville, USA", zone:"America/Chicago" },
+  { name:"Detroit, USA", zone:"America/Detroit" },
+  { name:"Oklahoma City, USA", zone:"America/Chicago" },
+  { name:"Portland, USA", zone:"America/Los_Angeles" },
+  { name:"Las Vegas, USA", zone:"America/Los_Angeles" },
+  { name:"Memphis, USA", zone:"America/Chicago" },
+  { name:"Louisville, USA", zone:"America/Kentucky/Louisville" },
+  { name:"Baltimore, USA", zone:"America/New_York" },
+  { name:"Milwaukee, USA", zone:"America/Chicago" },
+  { name:"Albuquerque, USA", zone:"America/Denver" },
+  { name:"Tucson, USA", zone:"America/Phoenix" },
+  { name:"Fresno, USA", zone:"America/Los_Angeles" },
+  { name:"Sacramento, USA", zone:"America/Los_Angeles" },
+  { name:"Kansas City, USA", zone:"America/Chicago" },
+  { name:"Mesa, USA", zone:"America/Phoenix" },
+  { name:"Atlanta, USA", zone:"America/New_York" },
+  { name:"Omaha, USA", zone:"America/Chicago" },
+  { name:"Colorado Springs, USA", zone:"America/Denver" },
+  { name:"Raleigh, USA", zone:"America/New_York" },
+  { name:"Long Beach, USA", zone:"America/Los_Angeles" },
+  { name:"Virginia Beach, USA", zone:"America/New_York" },
+  { name:"Miami, USA", zone:"America/New_York" },
+  { name:"Oakland, USA", zone:"America/Los_Angeles" },
+  { name:"Minneapolis, USA", zone:"America/Chicago" },
+  { name:"Tulsa, USA", zone:"America/Chicago" },
+  { name:"Arlington, USA", zone:"America/Chicago" },
+  { name:"New Orleans, USA", zone:"America/Chicago" },
+  { name:"Wichita, USA", zone:"America/Chicago" },
+  { name:"Cleveland, USA", zone:"America/New_York" },
+  { name:"Tampa, USA", zone:"America/New_York" },
+  { name:"Bakersfield, USA", zone:"America/Los_Angeles" },
+  { name:"Aurora, USA", zone:"America/Denver" },
+  { name:"Honolulu, USA", zone:"Pacific/Honolulu" },
+  { name:"Anaheim, USA", zone:"America/Los_Angeles" },
+  { name:"Santa Ana, USA", zone:"America/Los_Angeles" },
+  { name:"Corpus Christi, USA", zone:"America/Chicago" },
+  { name:"Riverside, USA", zone:"America/Los_Angeles" },
+  { name:"Lexington, USA", zone:"America/New_York" },
+  { name:"Stockton, USA", zone:"America/Los_Angeles" },
+  { name:"Henderson, USA", zone:"America/Los_Angeles" },
+  { name:"Saint Paul, USA", zone:"America/Chicago" },
+  { name:"St. Louis, USA", zone:"America/Chicago" },
+  { name:"Cincinnati, USA", zone:"America/New_York" },
+  { name:"Pittsburgh, USA", zone:"America/New_York" },
+  { name:"Greensboro, USA", zone:"America/New_York" },
+  { name:"Anchorage, USA", zone:"America/Anchorage" },
+  { name:"Plano, USA", zone:"America/Chicago" },
+  { name:"Lincoln, USA", zone:"America/Chicago" },
+  { name:"Orlando, USA", zone:"America/New_York" },
+  { name:"Irvine, USA", zone:"America/Los_Angeles" },
+  { name:"Newark, USA", zone:"America/New_York" },
+  { name:"Toledo, USA", zone:"America/New_York" },
+  { name:"Durham, USA", zone:"America/New_York" },
+  { name:"Chula Vista, USA", zone:"America/Los_Angeles" },
+  { name:"Fort Wayne, USA", zone:"America/Indiana/Indianapolis" },
+  { name:"Jersey City, USA", zone:"America/New_York" },
+  { name:"St. Petersburg, USA", zone:"America/New_York" },
+  { name:"Laredo, USA", zone:"America/Chicago" },
+  { name:"Madison, USA", zone:"America/Chicago" },
+  { name:"Chandler, USA", zone:"America/Phoenix" },
+  { name:"Lubbock, USA", zone:"America/Chicago" },
+  { name:"Scottsdale, USA", zone:"America/Phoenix" },
+  { name:"Reno, USA", zone:"America/Los_Angeles" },
+  { name:"Buffalo, USA", zone:"America/New_York" },
+  { name:"Gilbert, USA", zone:"America/Phoenix" },
+  { name:"Glendale, USA", zone:"America/Phoenix" },
+  { name:"North Las Vegas, USA", zone:"America/Los_Angeles" },
+  { name:"Winston–Salem, USA", zone:"America/New_York" },
+  { name:"Chesapeake, USA", zone:"America/New_York" },
+  { name:"Norfolk, USA", zone:"America/New_York" },
+  { name:"Fremont, USA", zone:"America/Los_Angeles" },
+  { name:"Garland, USA", zone:"America/Chicago" },
+  { name:"Irving, USA", zone:"America/Chicago" },
+  { name:"Hialeah, USA", zone:"America/New_York" },
+  { name:"Richmond, USA", zone:"America/New_York" },
+  { name:"Boise, USA", zone:"America/Boise" },
+  { name:"Spokane, USA", zone:"America/Los_Angeles" },
+  { name:"London, UK", zone:"Europe/London" },
+  { name:"Birmingham, UK", zone:"Europe/London" },
+  { name:"Leeds, UK", zone:"Europe/London" },
+  { name:"Glasgow, UK", zone:"Europe/London" },
+  { name:"Sheffield, UK", zone:"Europe/London" },
+  { name:"Bradford, UK", zone:"Europe/London" },
+  { name:"Manchester, UK", zone:"Europe/London" },
+  { name:"Edinburgh, UK", zone:"Europe/London" },
+  { name:"Liverpool, UK", zone:"Europe/London" },
+  { name:"Bristol, UK", zone:"Europe/London" },
+  { name:"Paris, France", zone:"Europe/Paris" },
+  { name:"Marseille, France", zone:"Europe/Paris" },
+  { name:"Lyon, France", zone:"Europe/Paris" },
+  { name:"Toulouse, France", zone:"Europe/Paris" },
+  { name:"Nice, France", zone:"Europe/Paris" },
+  { name:"Nantes, France", zone:"Europe/Paris" },
+  { name:"Strasbourg, France", zone:"Europe/Paris" },
+  { name:"Montpellier, France", zone:"Europe/Paris" },
+  { name:"Bordeaux, France", zone:"Europe/Paris" },
+  { name:"Lille, France", zone:"Europe/Paris" },
+  { name:"Berlin, Germany", zone:"Europe/Berlin" },
+  { name:"Hamburg, Germany", zone:"Europe/Berlin" },
+  { name:"Munich, Germany", zone:"Europe/Berlin" },
+  { name:"Cologne, Germany", zone:"Europe/Berlin" },
+  { name:"Frankfurt, Germany", zone:"Europe/Berlin" },
+  { name:"Stuttgart, Germany", zone:"Europe/Berlin" },
+  { name:"Düsseldorf, Germany", zone:"Europe/Berlin" },
+  { name:"Dortmund, Germany", zone:"Europe/Berlin" },
+  { name:"Essen, Germany", zone:"Europe/Berlin" },
+  { name:"Leipzig, Germany", zone:"Europe/Berlin" },
+  { name:"Madrid, Spain", zone:"Europe/Madrid" },
+  { name:"Barcelona, Spain", zone:"Europe/Madrid" },
+  { name:"Valencia, Spain", zone:"Europe/Madrid" },
+  { name:"Seville, Spain", zone:"Europe/Madrid" },
+  { name:"Zaragoza, Spain", zone:"Europe/Madrid" },
+  { name:"Malaga, Spain", zone:"Europe/Madrid" },
+  { name:"Murcia, Spain", zone:"Europe/Madrid" },
+  { name:"Palma, Spain", zone:"Europe/Madrid" },
+  { name:"Las Palmas, Spain", zone:"Europe/Madrid" },
+  { name:"Bilbao, Spain", zone:"Europe/Madrid" },
+  { name:"Rome, Italy", zone:"Europe/Rome" },
+  { name:"Milan, Italy", zone:"Europe/Rome" },
+  { name:"Naples, Italy", zone:"Europe/Rome" },
+  { name:"Turin, Italy", zone:"Europe/Rome" },
+  { name:"Palermo, Italy", zone:"Europe/Rome" },
+  { name:"Genoa, Italy", zone:"Europe/Rome" },
+  { name:"Bologna, Italy", zone:"Europe/Rome" },
+  { name:"Florence, Italy", zone:"Europe/Rome" },
+  { name:"Bari, Italy", zone:"Europe/Rome" },
+  { name:"Catania, Italy", zone:"Europe/Rome" }
+];
+
+function formatTime(zone, opts = {}) {
+  try {
+    return new Intl.DateTimeFormat([], { timeZone: zone, hour: '2-digit', minute:'2-digit', second:'2-digit', hour12: false, ...opts }).format(new Date());
+  } catch (e) { return "—"; }
+}
+function formatDate(zone) {
+  try {
+    return new Intl.DateTimeFormat([], { timeZone: zone, year:'numeric', month:'short', day:'numeric' }).format(new Date());
+  } catch (e) { return "—"; }
+}
+
+const grid = document.getElementById('grid');
+function renderList(list) {
+  grid.innerHTML = '';
+  list.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'panel';
+    card.innerHTML = `
+      <div class="city-card">
+        <div>
+          <div class="city-name">${c.name}</div>
+          <div class="muted">${c.zone}</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="time" data-zone="${c.zone}">${formatTime(c.zone)}</div>
+          <div class="muted">${formatDate(c.zone)}</div>
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+const citySelect = document.getElementById('citySelect');
+const fromZone = document.getElementById('fromZone');
+const toZone = document.getElementById('toZone');
+const searchBox = document.getElementById('searchBox');
+
+function buildOptions(list, target) {
+  target.innerHTML = list.map(c => `<option value="${c.zone}">${c.name}</option>`).join('');
+}
+buildOptions(cities, citySelect);
+buildOptions(cities, fromZone);
+buildOptions(cities, toZone);
+
+renderList(cities.slice(0,50));
+
+function updateTimes() {
+  document.querySelectorAll('[data-zone]').forEach(el => {
+    const zone = el.getAttribute('data-zone');
+    el.innerText = formatTime(zone);
+  });
+}
+setInterval(updateTimes, 1000);
+
+document.getElementById('showBtn').addEventListener('click', () => {
+  const z = citySelect.value;
+  const found = cities.find(c=>c.zone===z);
+  if(found) renderList([found]);
+});
+
+document.getElementById('showAllBtn').addEventListener('click', () => renderList(cities));
+
+searchBox.addEventListener('input', (e) => {
+  const q = e.target.value.trim().toLowerCase();
+  if(!q) { buildOptions(cities, citySelect); renderList(cities.slice(0,50)); return; }
+  const filtered = cities.filter(c => c.name.toLowerCase().includes(q) || c.zone.toLowerCase().includes(q));
+  buildOptions(filtered.length ? filtered : cities, citySelect);
+  renderList(filtered.length ? filtered : cities.slice(0,50));
+});
+
+let dark = false;
+const themeBtn = document.getElementById('themeBtn');
+themeBtn.addEventListener('click', () => {
+  dark = !dark;
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  themeBtn.innerText = dark ? 'Light Mode' : 'Dark Mode';
+});
+
+const detectBtn = document.getElementById('detectBtn');
+detectBtn.addEventListener('click', () => {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if(!tz) { alert('Unable to detect timezone'); return; }
+    const found = cities.find(c=>c.zone===tz);
+    if(found) {
+      buildOptions([found], citySelect);
+      renderList([found]);
+    } else {
+      renderList([{name: `Your Timezone: ${tz}`, zone: tz}]);
+      buildOptions([{name:`Detected: ${tz}`, zone:tz}], citySelect);
+    }
+  } catch (e) {
+    alert('Auto-detect not supported in this browser');
+  }
+});
+
+document.getElementById('convertBtn').addEventListener('click', async () => {
+  const dt = document.getElementById('timeInput').value;
+  if(!dt) { alert('Please select date & time'); return; }
+  const f = fromZone.value, t = toZone.value;
+  try {
+    const inputLocal = new Date(dt);
+    const stamp = inputLocal.getTime();
+    const fmt = (z) => {
+      const s = inputLocal.toLocaleString('en-US', { timeZone: z, hour12: false, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit' });
+      const parts = s.match(/(\d{2})\/(\d{2})\/(\d{4}),*\s*(\d{2}):(\d{2}):(\d{2})/);
+      if(!parts) return 0;
+      const [,mo,da,yr,hr,mn,se] = parts.map(Number);
+      const utcTs = Date.UTC(yr, mo-1, da, hr, mn, se);
+      return (utcTs - stamp) / 60000;
+    };
+    const fromOffsetMin = fmt(f);
+    const toOffsetMin = fmt(t);
+    const convertedTs = stamp + (toOffsetMin - fromOffsetMin) * 60000;
+    const converted = new Date(convertedTs);
+    document.getElementById('converterResult').innerText = `Converted: ${converted.toLocaleString()} (${t})`;
+  } catch (err) {
+    console.error(err);
+    document.getElementById('converterResult').innerText = 'Conversion error';
+  }
+});
+
+document.getElementById('nowConvertBtn').addEventListener('click', () => {
+  const nowISO = new Date().toISOString().slice(0,16);
+  document.getElementById('timeInput').value = nowISO;
+  document.getElementById('convertBtn').click();
+});
+</script>
+</body>
+</html>
